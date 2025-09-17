@@ -11,13 +11,14 @@
             <li><a href="#" id="nav-view-entries" class="active">View Entries</a></li>
 
             <li><a href="#" id="nav-summaries">Summaries</a></li>
-            <li><a href="#" id="nav-export">Export</a></li>
-            <li><a href="#" id="nav-reminders">Reminders</a></li>
+            <li><a href="#" id="nav-settings">Settings</a></li>
+        <li><a href="#" id="nav-goal">Goal</a></li>
         </ul>
         <div id="clock-container" style="margin-top: auto; padding-top: 1rem; text-align: center;">
             <canvas id="clock" width="120" height="120"></canvas>
         </div>
     </nav>
+
 
 
     <section class="content-area">
@@ -97,20 +98,187 @@
 
         <div id="summaries-section" class="content-section" style="display:none;">
             <h2>Weekly / Monthly Summaries</h2>
-            <p>Feature coming soon.</p>
+            {% if weekly_data or monthly_data %}
+                <h3>Weekly Summary (Last 7 Days)</h3>
+                <ul>
+                    {% for day, count in weekly_data %}
+                    <li>{{ day }}: {{ count }} entries</li>
+                    {% endfor %}
+                </ul>
+
+                <h3>Monthly Summary (Last 4 Weeks)</h3>
+                <ul>
+                    {% for week, count in monthly_data %}
+                    <li>Week {{ week }}: {{ count }} entries</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No summary data available yet.</p>
+            {% endif %}
         </div>
 
-        <div id="export-section" class="content-section" style="display:none;">
-            <h2>Export Entries</h2>
-            <p>Feature coming soon.</p>
+        <div id="settings-section" class="content-section" style="display:none;">
+            <h2>Account Settings</h2>
+            <form id="settings-form">
+                <fieldset>
+                    <legend>Account Settings</legend>
+                    <div class="form-group">
+                        <label for="display-name">Display Name</label>
+                        <input type="text" id="display-name" name="display_name" placeholder="Your display name">
+                    </div>
+                    <div class="form-group">
+                        <label for="email-address">Email Address</label>
+                        <input type="email" id="email-address" name="email" placeholder="Your email address">
+                    </div>
+                    <div class="form-group">
+                        <label for="change-password">Change Password</label>
+                        <input type="password" id="change-password" name="password" placeholder="New password">
+                    </div>
+                    <div class="form-group">
+                        <label for="confirm-password">Confirm New Password</label>
+                        <input type="password" id="confirm-password" name="confirm_password" placeholder="Confirm new password">
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend>Appearance</legend>
+                    <button type="button" id="light-mode-btn" class="btn btn-secondary">Light Mode</button>
+                    <button type="button" id="dark-mode-btn" class="btn btn-secondary">Dark Mode</button>
+                </fieldset>
+                <fieldset>
+                    <legend>Notifications</legend>
+                    <div class="form-group">
+                        <input type="checkbox" id="email-notifications" name="email_notifications">
+                        <label for="email-notifications">Enable Email Notifications</label>
+                    </div>
+                    <div class="form-group">
+                        <input type="checkbox" id="backup-reminders" name="backup_reminders">
+                        <label for="backup-reminders">Enable Backup Reminders</label>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend>Privacy and Security</legend>
+                    <div class="form-group">
+                        <input type="checkbox" id="profile-private" name="profile_private">
+                        <label for="profile-private">Make Profile Private</label>
+                    </div>
+                </fieldset>
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+            </form>
+            <div id="settings-message" style="margin-top: 1rem;"></div>
         </div>
 
-        <div id="reminders-section" class="content-section" style="display:none;">
-            <h2>Reminders</h2>
-            <p>Feature coming soon.</p>
+        <div id="goal-section" class="content-section" style="display:none;">
+            <h2>Goals</h2>
+            <form id="goal-form" method="POST" action="{{ url_for('memorybox') }}">
+                <input type="hidden" name="action" value="add_goal">
+                <div class="form-group">
+                    <label for="goal-title">Title</label>
+                    <input type="text" id="goal-title" name="goal_title" required maxlength="200" placeholder="Goal title">
+                </div>
+                <div class="form-group">
+                    <label for="goal-description">Description</label>
+                    <textarea id="goal-description" name="goal_description" rows="3" placeholder="Goal description (optional)"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="goal-target-date">Target Date</label>
+                    <input type="date" id="goal-target-date" name="goal_target_date">
+                </div>
+                <button type="submit" class="btn btn-primary">Add Goal</button>
+            </form>
+
+            {% if goals %}
+                <ul class="goal-list">
+                    {% for goal in goals %}
+                    <li>
+                        <h4>{{ goal.title }} {% if goal.target_date %}<small>({{ goal.target_date.strftime('%Y-%m-%d') }})</small>{% endif %}</h4>
+                        <p>{{ goal.description }}</p>
+                        <div class="goal-actions">
+                            <button class="btn btn-secondary btn-sm edit-goal-btn" data-id="{{ goal.id }}" data-title="{{ goal.title }}" data-description="{{ goal.description }}" data-target-date="{{ goal.target_date.strftime('%Y-%m-%d') if goal.target_date else '' }}">Edit</button>
+                            <form method="POST" action="{{ url_for('memorybox') }}" style="display:inline;">
+                                <input type="hidden" name="goal_id" value="{{ goal.id }}">
+                                <input type="hidden" name="action" value="delete_goal">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No goals yet. Start by adding one above!</p>
+            {% endif %}
+
+            <div id="edit-goal-section" style="display:none; margin-top: 1rem;">
+                <h3>Edit Goal</h3>
+                <form id="edit-goal-form" method="POST" action="{{ url_for('memorybox') }}">
+                    <input type="hidden" name="action" value="edit_goal">
+                    <input type="hidden" id="edit-goal-id" name="goal_id">
+                    <div class="form-group">
+                        <label for="edit-goal-title">Title</label>
+                        <input type="text" id="edit-goal-title" name="goal_title" required maxlength="200">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-goal-description">Description</label>
+                        <textarea id="edit-goal-description" name="goal_description" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-goal-target-date">Target Date</label>
+                        <input type="date" id="edit-goal-target-date" name="goal_target_date">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Update Goal</button>
+                    <button type="button" class="btn btn-secondary" id="cancel-edit-goal">Cancel</button>
+                </form>
+            </div>
         </div>
     </section>
 </div>
+
+<script>
+    // Goal section JavaScript
+    document.addEventListener('DOMContentLoaded', () => {
+        const navGoal = document.getElementById('nav-goal');
+        const goalSection = document.getElementById('goal-section');
+        const editGoalSection = document.getElementById('edit-goal-section');
+        const editGoalForm = document.getElementById('edit-goal-form');
+        const cancelEditGoalBtn = document.getElementById('cancel-edit-goal');
+
+        navGoal.addEventListener('click', (e) => {
+            e.preventDefault();
+            // Activate nav link
+            document.querySelectorAll('.nav-links a').forEach(link => link.classList.remove('active'));
+            navGoal.classList.add('active');
+
+            // Show goal section, hide others
+            document.querySelectorAll('.content-section').forEach(section => section.style.display = 'none');
+            goalSection.style.display = 'block';
+            editGoalSection.style.display = 'none';
+        });
+
+        // Edit goal button click
+        document.querySelectorAll('.edit-goal-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-id');
+                const title = btn.getAttribute('data-title');
+                const description = btn.getAttribute('data-description');
+                const targetDate = btn.getAttribute('data-target-date');
+
+                document.getElementById('edit-goal-id').value = id;
+                document.getElementById('edit-goal-title').value = title;
+                document.getElementById('edit-goal-description').value = description;
+                document.getElementById('edit-goal-target-date').value = targetDate;
+
+                // Show edit form, hide goal list and add form
+                goalSection.style.display = 'none';
+                editGoalSection.style.display = 'block';
+            });
+        });
+
+        // Cancel edit goal
+        cancelEditGoalBtn.addEventListener('click', () => {
+            editGoalSection.style.display = 'none';
+            goalSection.style.display = 'block';
+        });
+    });
+</script>
 
 <script>
     // Sidebar navigation logic
@@ -166,38 +334,31 @@
     const searchInput = document.getElementById('search-input');
     const searchResults = document.getElementById('search-results');
 
-    searchInput.addEventListener('input', () => {
-        const query = searchInput.value.toLowerCase();
-        searchResults.innerHTML = '';
+    if (searchInput && searchResults) {
+        searchInput.addEventListener('input', () => {
+            const query = searchInput.value.toLowerCase();
+            searchResults.innerHTML = '';
 
-        const entries = [
-            {% for entry in entries %}
-            {
-                "id": {{ entry.id }},
-                "title": "{{ entry.title|e }}",
-                "content": "{{ entry.content|e }}",
-                "category": "{{ entry.category|default('', true)|e }}"
-            }{% if not loop.last %},{% endif %}
-            {% endfor %}
-        ];
+            const entries = JSON.parse('{{ entries | tojson }}');
 
-        const filtered = entries.filter(entry =>
-            entry.title.toLowerCase().includes(query) ||
-            entry.content.toLowerCase().includes(query) ||
-            entry.category.toLowerCase().includes(query)
-        );
+            const filtered = entries.filter(entry =>
+                entry.title.toLowerCase().includes(query) ||
+                entry.content.toLowerCase().includes(query) ||
+                entry.category.toLowerCase().includes(query)
+            );
 
-        if (filtered.length === 0) {
-            searchResults.innerHTML = '<li>No matching entries found.</li>';
-            return;
-        }
+            if (filtered.length === 0) {
+                searchResults.innerHTML = '<li>No matching entries found.</li>';
+                return;
+            }
 
-        filtered.forEach(entry => {
-            const li = document.createElement('li');
-            li.innerHTML = `<h4>${entry.title}</h4><p>${entry.content}</p><p><em>Category: ${entry.category || 'None'}</em></p>`;
-            searchResults.appendChild(li);
+            filtered.forEach(entry => {
+                const li = document.createElement('li');
+                li.innerHTML = '<h4>' + entry.title + '</h4><p>' + entry.content + '</p><p><em>Category: ' + (entry.category || 'None') + '</em></p>';
+                searchResults.appendChild(li);
+            });
         });
-    });
+    }
 </script>
 
 <script>
@@ -289,6 +450,91 @@
 
     setInterval(drawClock, 1000);
     drawClock();
+</script>
+
+<script>
+    // Settings form logic
+    document.addEventListener('DOMContentLoaded', () => {
+        const settingsForm = document.getElementById('settings-form');
+        const settingsMessage = document.getElementById('settings-message');
+
+        // Load current settings
+        fetch('/memorybox/settings')
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    settingsMessage.textContent = data.error;
+                    settingsMessage.style.color = 'red';
+                    return;
+                }
+                document.getElementById('display-name').value = data.display_name || '';
+                document.getElementById('email-address').value = data.email || '';
+                document.getElementById('email-notifications').checked = data.email_notifications;
+                document.getElementById('backup-reminders').checked = data.backup_reminders;
+                document.getElementById('profile-private').checked = data.profile_private;
+
+                // Set theme buttons state
+                if (data.theme === 'dark') {
+                    document.body.classList.add('dark-mode');
+                } else {
+                    document.body.classList.remove('dark-mode');
+                }
+            })
+            .catch(err => {
+                settingsMessage.textContent = 'Failed to load settings.';
+                settingsMessage.style.color = 'red';
+            });
+
+        // Theme buttons
+        document.getElementById('light-mode-btn').addEventListener('click', () => {
+            document.body.classList.remove('dark-mode');
+        });
+        document.getElementById('dark-mode-btn').addEventListener('click', () => {
+            document.body.classList.add('dark-mode');
+        });
+
+        // Submit settings form
+        settingsForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            settingsMessage.textContent = '';
+
+            const payload = {
+                display_name: document.getElementById('display-name').value.trim(),
+                email: document.getElementById('email-address').value.trim(),
+                password: document.getElementById('change-password').value,
+                confirm_password: document.getElementById('confirm-password').value,
+                email_notifications: document.getElementById('email-notifications').checked,
+                backup_reminders: document.getElementById('backup-reminders').checked,
+                profile_private: document.getElementById('profile-private').checked,
+                theme: document.body.classList.contains('dark-mode') ? 'dark' : 'light'
+            };
+
+            fetch('/memorybox/settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    settingsMessage.textContent = data.error;
+                    settingsMessage.style.color = 'red';
+                } else {
+                    settingsMessage.textContent = data.message || 'Settings saved successfully.';
+                    settingsMessage.style.color = 'green';
+                    // Clear password fields
+                    document.getElementById('change-password').value = '';
+                    document.getElementById('confirm-password').value = '';
+                }
+            })
+            .catch(() => {
+                settingsMessage.textContent = 'Failed to save settings.';
+                settingsMessage.style.color = 'red';
+            });
+        });
+    });
 </script>
 
 {% endblock %}

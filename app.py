@@ -21,10 +21,15 @@ class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password = db.Column(db.String(200), nullable=False)
+    display_name = db.Column(db.String(100))
     gender = db.Column(db.String(10))
     birthday = db.Column(db.Date)
     country = db.Column(db.String(100))
     agreed_to_terms = db.Column(db.Boolean, default=False)
+    email_notifications = db.Column(db.Boolean, default=True)
+    backup_reminders = db.Column(db.Boolean, default=True)
+    profile_private = db.Column(db.Boolean, default=False)
+    theme = db.Column(db.String(10), default='light')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 class Entry(db.Model):
@@ -37,6 +42,17 @@ class Entry(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('entries', lazy=True))
+
+class Goal(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    target_date = db.Column(db.Date)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    user = db.relationship('User', backref=db.backref('goals', lazy=True))
 
 @app.route('/')
 def home():
@@ -243,11 +259,161 @@ def memorybox():
                 flash('Entry deleted successfully', 'success')
             else:
                 flash('Entry not found', 'error')
+        elif action == 'add_goal':
+            title = request.form.get('goal_title')
+            description = request.form.get('goal_description')
+            target_date_str = request.form.get('goal_target_date')
+            if not title:
+                flash('Goal title is required', 'error')
+            else:
+                target_date = None
+                if target_date_str:
+                    try:
+                        target_date = datetime.strptime(target_date_str, '%Y-%m-%d')
+                    except ValueError:
+                        flash('Invalid target date format', 'error')
+                        target_date = None
+                new_goal = Goal(user_id=user_id, title=title, description=description, target_date=target_date)
+                db.session.add(new_goal)
+                db.session.commit()
+                flash('Goal added successfully', 'success')
+        elif action == 'edit_goal':
+            goal_id = request.form.get('goal_id')
+            goal = Goal.query.filter_by(id=goal_id, user_id=user_id).first()
+            if goal:
+                goal.title = request.form.get('goal_title')
+                goal.description = request.form.get('goal_description')
+                target_date_str = request.form.get('goal_target_date')
+                if target_date_str:
+                    try:
+                        goal.target_date = datetime.strptime(target_date_str, '%Y-%m-%d')
+                    except ValueError:
+                        flash('Invalid target date format', 'error')
+                else:
+                    goal.target_date = None
+                db.session.commit()
+                flash('Goal updated successfully', 'success')
+            else:
+                flash('Goal not found', 'error')
+        elif action == 'delete_goal':
+            goal_id = request.form.get('goal_id')
+            goal = Goal.query.filter_by(id=goal_id, user_id=user_id).first()
+            if goal:
+                db.session.delete(goal)
+                db.session.commit()
+                flash('Goal deleted successfully', 'success')
+            else:
+                flash('Goal not found', 'error')
 
     entries = Entry.query.filter_by(user_id=user_id).order_by(Entry.created_at.desc()).all()
     total_entries = len(entries)
 
-    return render_template('memorybox.html', entries=entries, total_entries=total_entries)
+    goals = Goal.query.filter_by(user_id=user_id).order_by(Goal.target_date.asc().nulls_last()).all()
+
+    # Summaries: aggregate entries by week and month
+    from sqlalchemy import func
+    from datetime import datetime, timedelta
+
+    now = datetime.utcnow()
+
+    # Weekly summary: entries in the last 7 days grouped by day
+    week_ago = now - timedelta(days=7)
+    weekly_data = db.session.query(
+        func.strftime('%Y-%m-%d', Entry.created_at).label('day'),
+        func.count(Entry.id)
+    ).filter(
+        Entry.user_id == user_id,
+        Entry.created_at >= week_ago
+    ).group_by('day').order_by('day').all()
+
+    # Monthly summary: entries in the last 30 days grouped by week number
+    month_ago = now - timedelta(days=30)
+    monthly_data = db.session.query(
+        func.strftime('%Y-%W', Entry.created_at).label('week'),
+        func.count(Entry.id)
+    ).filter(
+        Entry.user_id == user_id,
+        Entry.created_at >= month_ago
+    ).group_by('week').order_by('week').all()
+
+    return render_template('memorybox.html', entries=entries, total_entries=total_entries,
+                           weekly_data=weekly_data, monthly_data=monthly_data, goals=goals)
+
+@app.route('/memorybox/settings', methods=['GET', 'POST'])
+def memorybox_settings():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+
+    user_id = session['user_id']
+    user = User.query.get(user_id)
+
+    if request.method == 'POST':
+        data = request.get_json()
+        if not data:
+            return jsonify({'error': 'Invalid data'}), 400
+
+        # Update display name and email
+        display_name = data.get('display_name')
+        email = data.get('email')
+        if display_name is not None:
+            user.display_name = display_name.strip()
+        if email is not None:
+            # Check if email is unique
+            existing_user = User.query.filter(User.email == email, User.id != user_id).first()
+            if existing_user:
+                return jsonify({'error': 'Email already in use'}), 400
+            user.email = email.strip()
+
+        # Password change
+        password = data.get('password')
+        confirm_password = data.get('confirm_password')
+        if password or confirm_password:
+            if password != confirm_password:
+                return jsonify({'error': 'Passwords do not match'}), 400
+            if len(password) < 8:
+                return jsonify({'error': 'Password must be at least 8 characters long'}), 400
+            if not re.search(r"[A-Z]", password):
+                return jsonify({'error': 'Password must contain at least one uppercase letter'}), 400
+            if not re.search(r"[a-z]", password):
+                return jsonify({'error': 'Password must contain at least one lowercase letter'}), 400
+            if not re.search(r"[0-9]", password):
+                return jsonify({'error': 'Password must contain at least one number'}), 400
+            if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
+                return jsonify({'error': 'Password must contain at least one special character'}), 400
+            user.password = generate_password_hash(password, method='sha256')
+
+        # Theme
+        theme = data.get('theme')
+        if theme in ['light', 'dark']:
+            user.theme = theme
+
+        # Notifications
+        email_notifications = data.get('email_notifications')
+        if isinstance(email_notifications, bool):
+            user.email_notifications = email_notifications
+
+        backup_reminders = data.get('backup_reminders')
+        if isinstance(backup_reminders, bool):
+            user.backup_reminders = backup_reminders
+
+        # Privacy
+        profile_private = data.get('profile_private')
+        if isinstance(profile_private, bool):
+            user.profile_private = profile_private
+
+        db.session.commit()
+        return jsonify({'message': 'Settings updated successfully'})
+
+    # GET request: return current settings
+    settings = {
+        'display_name': user.display_name or '',
+        'email': user.email or '',
+        'theme': user.theme or 'light',
+        'email_notifications': user.email_notifications,
+        'backup_reminders': user.backup_reminders,
+        'profile_private': user.profile_private
+    }
+    return jsonify(settings)
 
 from flask import make_response
 import csv
@@ -255,76 +421,9 @@ import io
 import json
 from fpdf import FPDF
 
-@app.route('/export/pdf')
-def export_pdf():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
-    user_id = session['user_id']
-    entries = Entry.query.filter_by(user_id=user_id).order_by(Entry.created_at.desc()).all()
 
-    pdf = FPDF()
-    pdf.add_page()
-    pdf.set_font("Arial", size=12)
-    pdf.cell(200, 10, txt="Memory Box Entries", ln=True, align='C')
-    pdf.ln(10)
-
-    for entry in entries:
-        pdf.set_font("Arial", 'B', 12)
-        pdf.cell(0, 10, entry.title, ln=True)
-        pdf.set_font("Arial", size=12)
-        pdf.multi_cell(0, 10, entry.content)
-        if entry.category:
-            pdf.set_font("Arial", 'I', 10)
-            pdf.cell(0, 10, f"Category: {entry.category}", ln=True)
-        pdf.ln(5)
-
-    response = make_response(pdf.output(dest='S').encode('latin1'))
-    response.headers.set('Content-Type', 'application/pdf')
-    response.headers.set('Content-Disposition', 'attachment', filename='memorybox_entries.pdf')
-    return response
-
-@app.route('/export/json')
-def export_json():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
-    user_id = session['user_id']
-    entries = Entry.query.filter_by(user_id=user_id).order_by(Entry.created_at.desc()).all()
-
-    entries_list = []
-    for entry in entries:
-        entries_list.append({
-            'title': entry.title,
-            'content': entry.content,
-            'category': entry.category,
-            'created_at': entry.created_at.strftime('%Y-%m-%d %H:%M:%S')
-        })
-
-    response = make_response(json.dumps(entries_list, indent=4))
-    response.headers.set('Content-Type', 'application/json')
-    response.headers.set('Content-Disposition', 'attachment', filename='memorybox_entries.json')
-    return response
-
-@app.route('/export/csv')
-def export_csv():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
-    user_id = session['user_id']
-    entries = Entry.query.filter_by(user_id=user_id).order_by(Entry.created_at.desc()).all()
-
-    si = io.StringIO()
-    cw = csv.writer(si)
-    cw.writerow(['Title', 'Content', 'Category', 'Created At'])
-    for entry in entries:
-        cw.writerow([entry.title, entry.content, entry.category, entry.created_at.strftime('%Y-%m-%d %H:%M:%S')])
-
-    response = make_response(si.getvalue())
-    response.headers.set('Content-Type', 'text/csv')
-    response.headers.set('Content-Disposition', 'attachment', filename='memorybox_entries.csv')
-    return response
-
-# Export entries as CSV
 @app.route('/memorybox/export/csv')
-def export_csv_memorybox():
+def export_csv():
     if 'user_id' not in session:
         return redirect(url_for('login'))
     user_id = session['user_id']
@@ -340,86 +439,6 @@ def export_csv_memorybox():
     output.headers["Content-Disposition"] = "attachment; filename=memorybox_entries.csv"
     return output
 
-# Export entries as JSON
-@app.route('/memorybox/export/json')
-def export_json_memorybox():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
-    user_id = session['user_id']
-    entries = Entry.query.filter_by(user_id=user_id).order_by(Entry.created_at.desc()).all()
-
-    entries_list = []
-    for entry in entries:
-        entries_list.append({
-            'title': entry.title,
-            'content': entry.content,
-            'category': entry.category or '',
-            'created_at': entry.created_at.strftime('%Y-%m-%d %H:%M')
-        })
-
-    return jsonify(entries_list)
-
-# Export entries as PDF
-@app.route('/memorybox/export/pdf')
-def export_pdf():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
-    user_id = session['user_id']
-    entries = Entry.query.filter_by(user_id=user_id).order_by(Entry.created_at.desc()).all()
-
-    buffer = io.BytesIO()
-    p = canvas.Canvas(buffer, pagesize=letter)
-    width, height = letter
-    y = height - inch
-
-    p.setFont("Helvetica-Bold", 16)
-    p.drawString(inch, y, "MemoryBox Entries")
-    y -= 0.5 * inch
-
-    p.setFont("Helvetica", 12)
-    for entry in entries:
-        if y < inch:
-            p.showPage()
-            y = height - inch
-            p.setFont("Helvetica", 12)
-        p.drawString(inch, y, f"Title: {entry.title}")
-        y -= 14
-        p.drawString(inch, y, f"Content: {entry.content}")
-        y -= 14
-        p.drawString(inch, y, f"Category: {entry.category or 'None'}")
-        y -= 14
-        p.drawString(inch, y, f"Created At: {entry.created_at.strftime('%Y-%m-%d %H:%M')}")
-        y -= 28
-
-    p.save()
-    buffer.seek(0)
-    return send_file(buffer, as_attachment=True, download_name="memorybox_entries.pdf", mimetype='application/pdf')
-
-if __name__ == '__main__':
-    with app.app_context():
-        db.create_all()
-    app.run(debug=True)
-
-# Export entries as CSV
-@app.route('/memorybox/export/csv')
-def export_csv():
-    if 'user_id' not in session:
-        return redirect(url_for('login'))
-    user_id = session['user_id']
-    entries = Entry.query.filter_by(user_id=user_id).order_by(Entry.created_at.desc()).all()
-
-    si = io.StringIO()
-    cw = csv.writer(si)
-    cw.writerow(['Title', 'Content', 'Category', 'Created At'])
-    for entry in entries:
-        cw.writerow([entry.title, entry.content, entry.category or '', entry.created_at.strftime('%Y-%m-%d %H:%M')])
-
-    output = make_response(si.getvalue())
-    output.headers["Content-Disposition"] = "attachment; filename=memorybox_entries.csv"
-    output.headers["Content-type"] = "text/csv"
-    return output
-
-# Export entries as JSON
 @app.route('/memorybox/export/json')
 def export_json():
     if 'user_id' not in session:
@@ -438,7 +457,6 @@ def export_json():
 
     return jsonify(entries_list)
 
-# Export entries as PDF
 @app.route('/memorybox/export/pdf')
 def export_pdf():
     if 'user_id' not in session:
@@ -473,6 +491,8 @@ def export_pdf():
     p.save()
     buffer.seek(0)
     return send_file(buffer, as_attachment=True, download_name="memorybox_entries.pdf", mimetype='application/pdf')
+
+
 
 if __name__ == '__main__':
     with app.app_context():
