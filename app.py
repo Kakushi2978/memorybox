@@ -308,6 +308,9 @@ def memorybox():
     entries = Entry.query.filter_by(user_id=user_id).order_by(Entry.created_at.desc()).all()
     total_entries = len(entries)
 
+    # Serialize entries for JSON in template
+    entries_json = [{'id': e.id, 'title': e.title, 'content': e.content, 'category': e.category, 'created_at': e.created_at.strftime('%Y-%m-%d %H:%M')} for e in entries]
+
     goals = Goal.query.filter_by(user_id=user_id).order_by(Goal.target_date.asc().nulls_last()).all()
 
     # Summaries: aggregate entries by week and month
@@ -337,7 +340,7 @@ def memorybox():
     ).group_by('week').order_by('week').all()
 
     return render_template('memorybox.html', entries=entries, total_entries=total_entries,
-                           weekly_data=weekly_data, monthly_data=monthly_data, goals=goals)
+                           weekly_data=weekly_data, monthly_data=monthly_data, goals=goals, entries_json=entries_json)
 
 @app.route('/memorybox/settings', methods=['GET', 'POST'])
 def memorybox_settings():
