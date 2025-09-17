@@ -312,7 +312,7 @@ def memorybox():
 
     # Summaries: aggregate entries by week and month
     from sqlalchemy import func
-    from datetime import datetime, timedelta
+    from datetime import timedelta
 
     now = datetime.utcnow()
 
