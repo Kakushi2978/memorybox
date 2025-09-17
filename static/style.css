@@ -1,0 +1,500 @@
+/* Django-themed CSS */
+:root {
+    --django-green: #092e20;
+    --django-light-green: #0f4b38;
+    --django-gray: #f8f9fa;
+    --django-dark-gray: #6c757d;
+    --django-text: #212529;
+    --django-border: #dee2e6;
+    --django-success: #28a745;
+    --django-danger: #dc3545;
+    --django-warning: #ffc107;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Roboto', sans-serif;
+    background-color: var(--django-gray);
+    color: var(--django-text);
+    line-height: 1.6;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 15px;
+}
+
+.header {
+    background-color: var(--django-green);
+    color: white;
+    padding: 1rem 0;
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.header h1 {
+    font-weight: 700;
+}
+
+.main-content {
+    min-height: calc(100vh - 200px);
+}
+
+.footer {
+    background-color: var(--django-green);
+    color: white;
+    text-align: center;
+    padding: 1rem 0;
+    margin-top: 2rem;
+}
+
+.auth-form {
+    max-width: 500px;
+    margin: 0 auto;
+    background: white;
+    padding: 2rem;
+    border-radius: 5px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+.auth-form h2 {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    color: var(--django-green);
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--django-border);
+    border-radius: 4px;
+    font-size: 1rem;
+    font-family: inherit;
+}
+
+.birthday-fields {
+    display: flex;
+    gap: 10px;
+}
+
+.birthday-fields select {
+    flex: 1;
+}
+
+.checkbox-group {
+    display: flex;
+    align-items: center;
+}
+
+.checkbox-group input {
+    width: auto;
+    margin-right: 10px;
+}
+
+.btn {
+    display: inline-block;
+    font-weight: 400;
+    text-align: center;
+    vertical-align: middle;
+    cursor: pointer;
+    padding: 0.75rem 1.5rem;
+    font-size: 1rem;
+    border-radius: 4px;
+    border: none;
+    transition: all 0.15s ease-in-out;
+    font-family: inherit;
+}
+
+.btn-primary {
+    color: white;
+    background-color: var(--django-green);
+    width: 100%;
+    margin-bottom: 1rem;
+}
+
+.btn-primary:hover {
+    background-color: var(--django-light-green);
+}
+
+.btn-secondary {
+    background-color: var(--django-dark-gray);
+    color: white;
+}
+
+.btn-secondary:hover {
+    background-color: #5a6268;
+}
+
+.btn-danger {
+    background-color: var(--django-danger);
+    color: white;
+}
+
+.btn-danger:hover {
+    background-color: #bd2130;
+}
+
+.auth-link {
+    text-align: center;
+}
+
+.auth-link a {
+    color: var(--django-green);
+    text-decoration: none;
+}
+
+.auth-link a:hover {
+    text-decoration: underline;
+}
+
+.messages {
+    margin-bottom: 1rem;
+}
+
+.alert {
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 1rem;
+    border: 1px solid transparent;
+    border-radius: 4px;
+}
+
+.alert-success {
+    color: #155724;
+    background-color: #d4edda;
+    border-color: #c3e6cb;
+}
+
+.alert-error {
+    color: #721c24;
+    background-color: #f8d7da;
+    border-color: #f5c6cb;
+}
+
+.alert-info {
+    color: #0c5460;
+    background-color: #d1ecf1;
+    border-color: #bee5eb;
+}
+
+#password-strength {
+    height: 5px;
+    background-color: #eee;
+    margin-top: 5px;
+    border-radius: 3px;
+}
+
+#password-strength-bar {
+    height: 100%;
+    width: 0;
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+#password-strength-text {
+    font-size: 0.85rem;
+    margin-top: 5px;
+}
+
+/* Modal styles */
+.modal {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+    background-color: white;
+    padding: 2rem;
+    border-radius: 8px;
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    max-width: 400px;
+    width: 90%;
+}
+
+.modal-icon {
+    font-size: 3rem;
+    color: var(--django-success);
+    margin-bottom: 1rem;
+}
+
+.modal-content h3 {
+    color: var(--django-green);
+    margin-bottom: 0.5rem;
+}
+
+.modal-content p {
+    color: var(--django-text);
+}
+
+@media (max-width: 576px) {
+    .auth-form {
+        padding: 1.5rem;
+    }
+    
+    .birthday-fields {
+        flex-direction: column;
+        gap: 5px;
+    }
+}
+
+/* MemoryBox Styles */
+
+.memorybox-layout {
+    display: flex;
+    min-height: 80vh;
+    max-width: 1200px;
+    margin: 2rem auto;
+    background: white;
+    border-radius: 6px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.1);
+    overflow: hidden;
+    font-family: 'Roboto', sans-serif;
+}
+
+.sidebar {
+    width: 250px;
+    background-color: var(--django-green);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem 1rem;
+}
+
+.sidebar h3 {
+    font-weight: 700;
+    font-size: 1.5rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.nav-links {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    flex-grow: 1;
+}
+
+.nav-links li {
+    margin-bottom: 1rem;
+}
+
+.nav-links a {
+    color: white;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 1rem;
+    display: block;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+    background-color: var(--django-light-green);
+}
+
+.content-area {
+    flex-grow: 1;
+    padding: 2rem;
+    background-color: var(--django-gray);
+    overflow-y: auto;
+}
+
+.content-section {
+    display: block;
+}
+
+.content-section[style*="display: none"] {
+    display: none !important;
+}
+
+.content-section h2 {
+    color: var(--django-green);
+    margin-bottom: 1rem;
+    font-weight: 700;
+}
+
+.form-group label {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+.form-group input[type="text"],
+.form-group textarea {
+    border: 1px solid var(--django-border);
+    border-radius: 4px;
+    padding: 0.5rem;
+    font-size: 1rem;
+    width: 100%;
+    font-family: inherit;
+}
+
+.form-group textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+.btn {
+    cursor: pointer;
+    border-radius: 4px;
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    border: none;
+    transition: background-color 0.3s ease;
+}
+
+.btn-primary {
+    background-color: var(--django-green);
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: var(--django-light-green);
+}
+
+.btn-secondary {
+    background-color: var(--django-dark-gray);
+    color: white;
+}
+
+.btn-secondary:hover {
+    background-color: #5a6268;
+}
+
+.btn-danger {
+    background-color: var(--django-danger);
+    color: white;
+}
+
+.btn-danger:hover {
+    background-color: #bd2130;
+}
+
+.entries-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.entries-list li {
+    background: white;
+    border: 1px solid var(--django-border);
+    border-radius: 8px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transition: box-shadow 0.3s ease;
+}
+
+.entries-list li:hover {
+    box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+}
+
+.entries-list li h4 {
+    margin: 0 0 0.5rem 0;
+    color: var(--django-green);
+    font-weight: 700;
+    font-size: 1.25rem;
+}
+
+.entries-list li p {
+    margin: 0.25rem 0;
+    font-size: 1rem;
+    line-height: 1.4;
+    color: #333;
+}
+
+.badge {
+    display: inline-block;
+    background-color: var(--django-light-green);
+    color: white;
+    padding: 0.25rem 0.6rem;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-top: 0.5rem;
+}
+
+.entry-actions {
+    margin-top: 0.75rem;
+}
+
+.entry-actions .btn-sm {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.9rem;
+    margin-right: 0.5rem;
+    border-radius: 6px;
+    transition: background-color 0.3s ease;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    .memorybox-layout {
+        flex-direction: column;
+        margin: 1rem;
+    }
+
+    .sidebar {
+        width: 100%;
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 0.5rem;
+    }
+
+    .sidebar h3 {
+        flex: 1;
+        margin: 0;
+        padding: 0 1rem;
+        font-size: 1.25rem;
+        text-align: left;
+    }
+
+    .nav-links {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 0.5rem;
+        margin: 0;
+    }
+
+    .nav-links li {
+        margin: 0;
+    }
+
+    .nav-links a {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9rem;
+    }
+
+    .content-area {
+        padding: 1rem;
+    }
+}

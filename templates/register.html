@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="auth-form">
+    <h2>Register</h2>
+    <form method="POST" action="{{ url_for('register') }}" onsubmit="return validateForm()">
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required onkeyup="checkPasswordStrength()">
+            <div id="password-strength">
+                <div id="password-strength-bar"></div>
+            </div>
+            <div id="password-strength-text"></div>
+        </div>
+        
+        <div class="form-group">
+            <label for="confirm_password">Confirm Password</label>
+            <input type="password" id="confirm_password" name="confirm_password" required onkeyup="checkPasswordMatch()">
+            <div id="confirm-password-message"></div>
+        </div>
+        
+        <div class="form-group">
+            <label for="gender">Gender</label>
+            <select id="gender" name="gender" required>
+                <option value="">Select Gender</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Birthday</label>
+            <div class="birthday-fields">
+                <select id="birthday_month" name="birthday_month" required>
+                    <option value="">Month</option>
+                    {% for month in range(1, 13) %}
+                        <option value="{{ month }}">{{ month }}</option>
+                    {% endfor %}
+                </select>
+                <select id="birthday_day" name="birthday_day" required>
+                    <option value="">Day</option>
+                    {% for day in range(1, 32) %}
+                        <option value="{{ day }}">{{ day }}</option>
+                    {% endfor %}
+                </select>
+                <select id="birthday_year" name="birthday_year" required>
+                    <option value="">Year</option>
+                    {% for year in range(2023, 1900, -1) %}
+                        <option value="{{ year }}">{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="country">Country</label>
+            <select id="country" name="country" required>
+                <option value="">Select Country</option>
+                <!-- Countries will be populated via JavaScript -->
+            </select>
+        </div>
+        
+        <div class="form-group checkbox-group">
+            <input type="checkbox" id="agree_terms" name="agree_terms" required>
+            <label for="agree_terms">I agree to the Terms and Conditions</label>
+        </div>
+        
+        <button type="submit" class="btn btn-primary">Register</button>
+        
+        <p class="auth-link">
+            Already have an account? <a href="{{ url_for('login') }}">Login here</a>
+        </p>
+    </form>
+</div>
+
+{% if show_success_modal %}
+<div id="success-modal" class="modal">
+    <div class="modal-content">
+        <div class="modal-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <h3>Registered Successfully!</h3>
+        <p>Please log in with your new account.</p>
+    </div>
+</div>
+<script>
+    // Redirect to login page after 4 seconds
+    setTimeout(() => {
+        window.location.href = "{{ url_for('login') }}";
+    }, 4000);
+</script>
+{% endif %}
+{% endblock %}

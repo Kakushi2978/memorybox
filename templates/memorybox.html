@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}MemoryBox - Your Digital Journal{% endblock %}
+
+{% block content %}
+<div class="memorybox-layout">
+    <nav class="sidebar">
+        <h3>MemoryBox</h3>
+        <ul class="nav-links">
+            <li><a href="{{ url_for('dashboard') }}" id="nav-home">Home</a></li>
+            <li><a href="#" id="nav-view-entries" class="active">View Entries</a></li>
+
+            <li><a href="#" id="nav-summaries">Summaries</a></li>
+            <li><a href="#" id="nav-export">Export</a></li>
+            <li><a href="#" id="nav-reminders">Reminders</a></li>
+        </ul>
+        <div id="clock-container" style="margin-top: auto; padding-top: 1rem; text-align: center;">
+            <canvas id="clock" width="120" height="120"></canvas>
+        </div>
+    </nav>
+
+
+    <section class="content-area">
+        <div id="view-entries-section" class="content-section">
+            <h2>Your Entries (Total: {{ total_entries }})</h2>
+            <form method="POST" action="{{ url_for('memorybox') }}" class="add-entry-form">
+                <h3>Add New Entry</h3>
+                <input type="hidden" name="action" value="add">
+                <div class="form-group">
+                    <label for="title">Title</label>
+                    <input type="text" id="title" name="title" required maxlength="200" placeholder="Entry title">
+                </div>
+                <div class="form-group">
+                    <label for="content">Content</label>
+                    <textarea id="content" name="content" rows="5" required placeholder="Write your memory here..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="category">Category/Tag</label>
+                    <input type="text" id="category" name="category" maxlength="100" placeholder="Optional category or tag">
+                </div>
+                <button type="submit" class="btn btn-primary">Add Entry</button>
+            </form>
+            <div class="export-buttons" style="margin-top: 1rem;">
+                <a href="{{ url_for('export_pdf') }}" class="btn btn-secondary" target="_blank">Export as PDF</a>
+                <a href="{{ url_for('export_json') }}" class="btn btn-secondary" target="_blank">Export as JSON</a>
+                <a href="{{ url_for('export_csv') }}" class="btn btn-secondary" target="_blank">Export as CSV</a>
+            </div>
+
+            {% if entries %}
+                <ul class="entries-list">
+                    {% for entry in entries %}
+                    <li>
+                        <h4>{{ entry.title }} <small>({{ entry.created_at.strftime('%Y-%m-%d %H:%M') }})</small></h4>
+                        <p>{{ entry.content }}</p>
+                        {% if entry.category %}
+                        <span class="badge">{{ entry.category }}</span>
+                        {% endif %}
+                        <div class="entry-actions">
+                            <button class="btn btn-secondary btn-sm edit-btn" data-id="{{ entry.id }}" data-title="{{ entry.title }}" data-content="{{ entry.content }}" data-category="{{ entry.category }}">Edit</button>
+                            <form method="POST" action="{{ url_for('memorybox') }}" style="display:inline;">
+                                <input type="hidden" name="entry_id" value="{{ entry.id }}">
+                                <input type="hidden" name="action" value="delete">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No entries yet. Start by adding one above!</p>
+            {% endif %}
+        </div>
+
+        <div id="edit-entry-section" class="content-section" style="display:none;">
+            <h2>Edit Entry</h2>
+            <form method="POST" action="{{ url_for('memorybox') }}">
+                <input type="hidden" name="action" value="edit">
+                <input type="hidden" id="edit-entry-id" name="entry_id">
+                <div class="form-group">
+                    <label for="edit-title">Title</label>
+                    <input type="text" id="edit-title" name="title" required maxlength="200">
+                </div>
+                <div class="form-group">
+                    <label for="edit-content">Content</label>
+                    <textarea id="edit-content" name="content" rows="5" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="edit-category">Category/Tag</label>
+                    <input type="text" id="edit-category" name="category" maxlength="100" placeholder="Optional">
+                </div>
+                <button type="submit" class="btn btn-primary">Update Entry</button>
+                <button type="button" class="btn btn-secondary" id="cancel-edit">Cancel</button>
+            </form>
+        </div>
+
+
+
+        <div id="summaries-section" class="content-section" style="display:none;">
+            <h2>Weekly / Monthly Summaries</h2>
+            <p>Feature coming soon.</p>
+        </div>
+
+        <div id="export-section" class="content-section" style="display:none;">
+            <h2>Export Entries</h2>
+            <p>Feature coming soon.</p>
+        </div>
+
+        <div id="reminders-section" class="content-section" style="display:none;">
+            <h2>Reminders</h2>
+            <p>Feature coming soon.</p>
+        </div>
+    </section>
+</div>
+
+<script>
+    // Sidebar navigation logic
+    const navLinks = document.querySelectorAll('.nav-links a');
+    const contentSections = document.querySelectorAll('.content-section');
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            navLinks.forEach(l => l.classList.remove('active'));
+            link.classList.add('active');
+
+            const targetId = link.id.replace('nav-', '') + '-section';
+            contentSections.forEach(section => {
+                if (section.id === targetId) {
+                    section.style.display = 'block';
+                } else {
+                    section.style.display = 'none';
+                }
+            });
+        });
+    });
+
+    // Edit functionality
+    const editBtns = document.querySelectorAll('.edit-btn');
+    const editSection = document.getElementById('edit-entry-section');
+    const cancelEditBtn = document.getElementById('cancel-edit');
+
+    editBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const title = btn.getAttribute('data-title');
+            const content = btn.getAttribute('data-content');
+            const category = btn.getAttribute('data-category');
+
+            document.getElementById('edit-entry-id').value = id;
+            document.getElementById('edit-title').value = title;
+            document.getElementById('edit-content').value = content;
+            document.getElementById('edit-category').value = category || '';
+
+            // Hide other sections and show edit
+            contentSections.forEach(section => section.style.display = 'none');
+            editSection.style.display = 'block';
+        });
+    });
+
+    cancelEditBtn.addEventListener('click', () => {
+        editSection.style.display = 'none';
+        document.getElementById('view-entries-section').style.display = 'block';
+    });
+
+    // Search/filter functionality
+    const searchInput = document.getElementById('search-input');
+    const searchResults = document.getElementById('search-results');
+
+    searchInput.addEventListener('input', () => {
+        const query = searchInput.value.toLowerCase();
+        searchResults.innerHTML = '';
+
+        const entries = [
+            {% for entry in entries %}
+            {
+                "id": {{ entry.id }},
+                "title": "{{ entry.title|e }}",
+                "content": "{{ entry.content|e }}",
+                "category": "{{ entry.category|default('', true)|e }}"
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ];
+
+        const filtered = entries.filter(entry =>
+            entry.title.toLowerCase().includes(query) ||
+            entry.content.toLowerCase().includes(query) ||
+            entry.category.toLowerCase().includes(query)
+        );
+
+        if (filtered.length === 0) {
+            searchResults.innerHTML = '<li>No matching entries found.</li>';
+            return;
+        }
+
+        filtered.forEach(entry => {
+            const li = document.createElement('li');
+            li.innerHTML = `<h4>${entry.title}</h4><p>${entry.content}</p><p><em>Category: ${entry.category || 'None'}</em></p>`;
+            searchResults.appendChild(li);
+        });
+    });
+</script>
+
+<script>
+    // Clock script
+    function drawClock() {
+        const canvas = document.getElementById('clock');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const radius = canvas.height / 2;
+        ctx.translate(radius, radius);
+        const clockRadius = radius * 0.90;
+
+        function drawFace(ctx, radius) {
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+            ctx.fillStyle = 'white';
+            ctx.fill();
+
+            const grad = ctx.createRadialGradient(0, 0, radius * 0.95, 0, 0, radius * 1.05);
+            grad.addColorStop(0, '#333');
+            grad.addColorStop(0.5, 'white');
+            grad.addColorStop(1, '#333');
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = radius * 0.1;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 0.1, 0, 2 * Math.PI);
+            ctx.fillStyle = '#333';
+            ctx.fill();
+        }
+
+        function drawNumbers(ctx, radius) {
+            ctx.font = radius * 0.15 + "px arial";
+            ctx.textBaseline = "middle";
+            ctx.textAlign = "center";
+            for (let num = 1; num <= 12; num++) {
+                const ang = num * Math.PI / 6;
+                ctx.rotate(ang);
+                ctx.translate(0, -radius * 0.85);
+                ctx.rotate(-ang);
+                ctx.fillStyle = '#333';
+                ctx.fillText(num.toString(), 0, 0);
+                ctx.rotate(ang);
+                ctx.translate(0, radius * 0.85);
+                ctx.rotate(-ang);
+            }
+        }
+
+        function drawTime(ctx, radius) {
+            const now = new Date();
+            let hour = now.getHours();
+            let minute = now.getMinutes();
+            let second = now.getSeconds();
+
+            // Hour
+            hour = hour % 12;
+            hour = (hour * Math.PI / 6) +
+                (minute * Math.PI / (6 * 60)) +
+                (second * Math.PI / (360 * 60));
+            drawHand(ctx, hour, radius * 0.5, radius * 0.07);
+
+            // Minute
+            minute = (minute * Math.PI / 30) + (second * Math.PI / (30 * 60));
+            drawHand(ctx, minute, radius * 0.8, radius * 0.07);
+
+            // Second
+            second = (second * Math.PI / 30);
+            drawHand(ctx, second, radius * 0.9, radius * 0.02, 'red');
+        }
+
+        function drawHand(ctx, pos, length, width, color = '#333') {
+            ctx.beginPath();
+            ctx.lineWidth = width;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = color;
+            ctx.moveTo(0, 0);
+            ctx.rotate(pos);
+            ctx.lineTo(0, -length);
+            ctx.stroke();
+            ctx.rotate(-pos);
+        }
+
+        ctx.clearRect(-radius, -radius, canvas.width, canvas.height);
+        drawFace(ctx, clockRadius);
+        drawNumbers(ctx, clockRadius);
+        drawTime(ctx, clockRadius);
+    }
+
+    setInterval(drawClock, 1000);
+    drawClock();
+</script>
+
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Memory Box{% endblock %}
+
+{% block content %}
+<div class="dashboard-layout">
+    <h2>Welcome, {{ user_email }}!</h2>
+    <p>Here is a quick overview of your Memory Box:</p>
+
+    <ul>
+        <li>Total Entries: {{ total_entries }}</li>
+        <li>Recent Entries (last 7 days): {{ recent_entries_count }}</li>
+        <li>Upcoming Reminders: {{ reminders_count }}</li>
+    </ul>
+
+    <div class="motivational-quote">
+        <h3>Motivational Quote</h3>
+        <blockquote>
+            "{{ motivational_quote }}"
+        </blockquote>
+    </div>
+
+    <p>Keep journaling to capture your memories and thoughts!</p>
+
+    <div class="quick-websites">
+        <h3>Quick Websites</h3>
+        <div class="website-list" style="display: flex; flex-wrap: wrap; gap: 20px;">
+            {% for site in quick_websites %}
+            <div class="website-item" style="width: 150px; text-align: center; cursor: pointer;">
+                <a href="{{ site.url }}" target="_blank" rel="noopener noreferrer" class="website-link">
+                    <img src="{{ site.thumbnail }}" alt="{{ site.name }}" style="width: 100%; height: 100px; object-fit: cover; border-radius: 8px;"/>
+                    <div style="margin-top: 8px; font-weight: bold; color: #1f2937;">{{ site.name }}</div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        <p style="margin-top: 10px; font-size: 0.9em; color: #6b7280;">
+            Note: Links open in a new browser tab. Opening specifically in Microsoft Edge depends on your system settings.
+        </p>
+    </div>
+</div>
+{% endblock %}
